@@ -1,0 +1,27 @@
+version: "3.9"
+services:
+  db:
+    image: postgres:16
+    environment:
+      POSTGRES_USER: scoreapp
+      POSTGRES_PASSWORD: scoreapp
+      POSTGRES_DB: scoreapp
+    ports:
+      - "5432:5432"
+    volumes:
+      - db_data:/var/lib/postgresql/data
+
+  api:
+    build: ./backend
+    command: uvicorn app.main:app --host 0.0.0.0 --port 8000 --reload
+    volumes:
+      - ./backend:/code
+    ports:
+      - "8000:8000"
+    environment:
+      DATABASE_URL: postgresql://scoreapp:scoreapp@db:5432/scoreapp
+    depends_on:
+      - db
+
+volumes:
+  db_data:

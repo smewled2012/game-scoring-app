@@ -1,0 +1,327 @@
+<div class="app-container dashboard-shell">
+  <header class="dashboard-nav">
+    <button class="brand-button" type="button" (click)="navigate('home')" aria-label="Go to dashboard home">
+      <span class="brand-icon" aria-hidden="true">&#127918;</span>
+      <span>
+        <strong>Game Score</strong>
+        <small>Tracker</small>
+      </span>
+    </button>
+
+    <nav class="main-nav" aria-label="Primary navigation">
+      <button type="button" [class.active]="view() === 'home'" (click)="navigate('home')">Home</button>
+      <button type="button" [class.active]="view() === 'games'" (click)="navigate('games')">Games</button>
+      <button type="button" [class.active]="view() === 'leaderboard'" (click)="navigate('leaderboard')">Leaderboard</button>
+      <button type="button" [class.active]="view() === 'history'" (click)="navigate('history')">Game History</button>
+    </nav>
+
+    <div class="nav-auth">
+      <ng-container *ngIf="profileLoading(); else profileState">
+        <span class="profile-loading">Loading...</span>
+      </ng-container>
+      <ng-template #profileState>
+        <div class="profile-actions" *ngIf="profile(); else guestActions">
+          <span class="profile-name">{{ profile()?.name }}</span>
+          <button type="button" class="nav-button" (click)="logout()">Logout</button>
+        </div>
+        <ng-template #guestActions>
+          <button type="button" class="nav-button primary" (click)="setAuthTab('login'); navigate('auth')">Login</button>
+          <button type="button" class="nav-button" (click)="setAuthTab('register'); navigate('auth')">Register</button>
+        </ng-template>
+      </ng-template>
+    </div>
+  </header>
+
+  <main class="dashboard-main">
+    <section *ngIf="view() === 'home'" class="dashboard-home">
+      <div class="welcome-banner">
+        <div>
+          <p class="welcome-kicker">GAME SCORE DASHBOARD</p>
+          <h1>Welcome to Game Score Tracker!</h1>
+          <p>Create games, manage players, track scores, and compete with friends.</p>
+        </div>
+        <button type="button" class="create-game-button" (click)="startGameFlow()">
+          <span aria-hidden="true">+</span>
+          Create New Game
+        </button>
+      </div>
+
+      <p *ngIf="completionNotice()" class="completion-notice" role="status">{{ completionNotice() }}</p>
+
+      <div class="dashboard-grid">
+        <article class="dashboard-card create-card">
+          <div class="card-icon blue" aria-hidden="true">+</div>
+          <div class="card-copy">
+            <p>GET STARTED</p>
+            <h2>Create Game</h2>
+            <span>Create a new game, select a game type, and add participants.</span>
+          </div>
+          <button type="button" (click)="startGameFlow()">Create a game <span aria-hidden="true">&#8594;</span></button>
+        </article>
+
+        <article class="dashboard-card">
+          <div class="card-icon purple" aria-hidden="true">&#9716;</div>
+          <div class="card-copy">
+            <p>IN PROGRESS</p>
+            <h2>Active Games</h2>
+            <ng-container *ngIf="selectedSessionId(); else noActiveGame">
+              <strong>{{ selectedGameType()?.name || 'Current game' }}</strong>
+              <span>{{ selectedSessionType() || 'casual' }} session</span>
+            </ng-container>
+            <ng-template #noActiveGame>
+              <strong>No active game</strong>
+              <span>Create a session to start scoring.</span>
+            </ng-template>
+          </div>
+          <button type="button" (click)="selectedSessionId() ? navigate('scores') : startGameFlow()">
+            {{ selectedSessionId() ? 'Continue scoring' : 'Start a game' }} <span aria-hidden="true">&#8594;</span>
+          </button>
+        </article>
+
+        <article class="dashboard-card">
+          <div class="card-icon gold" aria-hidden="true">&#9733;</div>
+          <div class="card-copy">
+            <p>RANKINGS</p>
+            <h2>Leaderboard</h2>
+            <strong>Session standings</strong>
+            <span>View the leaderboard for an active or completed session.</span>
+          </div>
+          <button type="button" (click)="navigate('leaderboard')">View leaderboard <span aria-hidden="true">&#8594;</span></button>
+        </article>
+
+        <article class="dashboard-card">
+          <div class="card-icon teal" aria-hidden="true">&#8635;</div>
+          <div class="card-copy">
+            <p>PAST RESULTS</p>
+            <h2>Game History</h2>
+            <strong>{{ completionNotice() ? 'Recently completed' : 'No recent history' }}</strong>
+            <span>Review completed sessions and final results.</span>
+          </div>
+          <button type="button" (click)="navigate('history')">View history <span aria-hidden="true">&#8594;</span></button>
+        </article>
+      </div>
+    </section>
+
+    <section *ngIf="view() === 'games'" class="flow-panel game-selection-panel">
+      <nav class="workflow-progress" aria-label="Game setup progress">
+        <span [class.current]="true">1. Game</span>
+        <span>2. Account</span>
+        <span>3. Players</span>
+        <span>4. Scores</span>
+      </nav>
+      <div class="workflow-heading">
+        <div>
+          <p class="eyebrow">STEP 1</p>
+          <h2>Choose a game</h2>
+        </div>
+        <button class="text-button" type="button" (click)="navigate('home')">Back to dashboard</button>
+      </div>
+      <p *ngIf="loadStatus()" role="status" class="load-status">{{ loadStatus() }}</p>
+
+      <div class="game-card-grid" *ngIf="gameTypes().length">
+        <article class="game-selection-card" *ngFor="let gameType of gameTypes()">
+          <div class="game-card-icon" aria-hidden="true">{{ gameCard(gameType).icon }}</div>
+          <div class="game-card-copy">
+            <p>GAME TYPE</p>
+            <h3>{{ gameType.name }}</h3>
+            <span>{{ gameCard(gameType).description }}</span>
+          </div>
+          <button type="button" class="create-game-card-button" (click)="chooseGameType(gameType)">
+            Create Game
+            <span aria-hidden="true">&#8594;</span>
+          </button>
+        </article>
+      </div>
+
+      <div class="empty-state" *ngIf="!gameTypes().length && !loadStatus().includes('Loading')">
+        <span aria-hidden="true">&#127918;</span>
+        <h3>No game types available</h3>
+        <button type="button" class="btn" (click)="loadGameTypes()">Retry</button>
+      </div>
+    </section>
+
+    <section *ngIf="view() === 'auth'" class="flow-panel auth-panel">
+      <div class="workflow-heading">
+        <div>
+          <p class="eyebrow">STEP 2 · {{ selectedGameType()?.name }}</p>
+          <h2>Sign in to save this game</h2>
+        </div>
+        <button class="text-button" type="button" (click)="navigate('games')">Change game</button>
+      </div>
+      <div class="auth-tabs">
+        <button class="tab" [class.active]="authTab() === 'register'" (click)="setAuthTab('register')">Register</button>
+        <button class="tab" [class.active]="authTab() === 'login'" (click)="setAuthTab('login')">Login</button>
+      </div>
+      <app-register *ngIf="authTab() === 'register'" (authenticated)="onAuthenticated()"></app-register>
+      <app-login *ngIf="authTab() === 'login'" (authenticated)="onAuthenticated()"></app-login>
+    </section>
+
+    <section *ngIf="view() === 'participants'" class="flow-panel">
+      <div class="workflow-heading">
+        <div>
+          <p class="eyebrow">STEP 3 · {{ selectedGameType()?.name }}</p>
+          <h2>Who is playing?</h2>
+        </div>
+        <button class="text-button" type="button" (click)="navigate('games')">Change game</button>
+      </div>
+      <app-game-types
+        [selectedGameTypeId]="selectedGameType()?.id || null"
+        [selectedGameTypeName]="selectedGameType()?.name || ''"
+        [gameTypes]="gameTypes()"
+        (sessionCreated)="onSessionCreated($event)">
+      </app-game-types>
+    </section>
+
+    <section *ngIf="view() === 'scores' && selectedSessionId() !== undefined" class="flow-panel">
+      <div class="workflow-heading">
+        <div>
+          <p class="eyebrow">STEP 4 · {{ selectedGameType()?.name }} · {{ selectedSessionType() }}</p>
+          <h2>Record the result</h2>
+        </div>
+        <button class="btn finish-button" type="button" pressAnimate (click)="finishSession()">Finish session &amp; go home</button>
+      </div>
+      <p *ngIf="finishStatus()" role="status">{{ finishStatus() }}</p>
+      <app-match-log
+        [sessionId]="selectedSessionId()"
+        [gameName]="selectedGameType()?.name || ''"
+        [gameTypeName]="selectedGameType()?.name || ''"
+        [sessionType]="selectedSessionType() || ''"
+        (matchLogged)="onMatchLogged()">
+      </app-match-log>
+      <app-leaderboard [sessionId]="selectedSessionId()" [refreshKey]="standingsRefreshKey()"></app-leaderboard>
+    </section>
+
+    <section *ngIf="view() === 'leaderboard'" class="flow-panel information-panel leaderboard-view">
+      <div class="workflow-heading">
+        <div><p class="eyebrow">RANKINGS</p><h2>Leaderboard</h2></div>
+        <button class="text-button" type="button" (click)="navigate('home')">Back to dashboard</button>
+      </div>
+
+      <div class="ranking-toolbar">
+        <label for="leaderboard-game-type">Filter by game type</label>
+        <select
+          id="leaderboard-game-type"
+          (change)="setLeaderboardFilter($any($event.target).value ? +$any($event.target).value : null)"
+        >
+          <option [value]="''">All game types</option>
+          <option *ngFor="let gameType of gameTypes()" [value]="gameType.id">{{ gameType.name }}</option>
+        </select>
+      </div>
+
+      <p class="ranking-rule">
+        Ranking rule: total points desc, completed games won desc, then player name.
+      </p>
+
+      <p *ngIf="leaderboardLoading()" class="loading-state" role="status">Loading leaderboard...</p>
+      <p *ngIf="leaderboardStatus()" class="ranking-status" role="status">{{ leaderboardStatus() }}</p>
+
+      <div class="ranking-table-wrap" *ngIf="leaderboardEntries().length">
+        <table class="ranking-table">
+          <thead>
+            <tr>
+              <th>Rank</th>
+              <th>Player</th>
+              <th>Total points</th>
+              <th>Games played</th>
+              <th>Games won</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr *ngFor="let entry of leaderboardEntries()">
+              <td><span class="rank-badge" [class.top-rank]="entry.rank <= 3">{{ entry.rank }}</span></td>
+              <td><strong>{{ entry.player_name }}</strong></td>
+              <td>{{ entry.total_points }}</td>
+              <td>{{ entry.games_played }}</td>
+              <td>{{ entry.games_won }}</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <section *ngIf="view() === 'history'" class="flow-panel information-panel history-view">
+      <div class="workflow-heading">
+        <div><p class="eyebrow">PAST RESULTS</p><h2>Game History</h2></div>
+        <button class="text-button" type="button" (click)="navigate('home')">Back to dashboard</button>
+      </div>
+
+      <div class="ranking-toolbar" *ngIf="!historyDetail()">
+        <label for="history-game-type">Filter by game type</label>
+        <select
+          id="history-game-type"
+          (change)="setHistoryFilter($any($event.target).value ? +$any($event.target).value : null)"
+        >
+          <option [value]="''">All game types</option>
+          <option *ngFor="let gameType of gameTypes()" [value]="gameType.id">{{ gameType.name }}</option>
+        </select>
+      </div>
+
+      <p *ngIf="historyLoading()" class="loading-state" role="status">Loading game history...</p>
+      <p *ngIf="historyStatus()" class="ranking-status" role="status">{{ historyStatus() }}</p>
+
+      <ng-container *ngIf="!historyDetail(); else historyDetailView">
+        <div class="history-card-grid" *ngIf="historyEntries().length">
+          <article class="history-card" *ngFor="let game of historyEntries()">
+            <div class="history-card-heading">
+              <div>
+                <p>{{ game.game_type_name }}</p>
+                <h3>{{ game.name || 'Untitled game' }}</h3>
+              </div>
+              <span class="status-badge">{{ game.status }}</span>
+            </div>
+            <div class="history-meta">
+              <span>{{ game.date_played | date: 'mediumDate' }}</span>
+              <span>{{ game.participants.length }} participants</span>
+            </div>
+            <p class="history-winners">
+              Winner{{ game.winner_names.length === 1 ? '' : 's' }}:
+              <strong>{{ game.winner_names.join(', ') || 'No winner recorded' }}</strong>
+            </p>
+            <button type="button" class="history-open-button" (click)="openHistoryGame(game.id)">
+              View results <span aria-hidden="true">&#8594;</span>
+            </button>
+          </article>
+        </div>
+
+        <div class="empty-state" *ngIf="!historyLoading() && !historyEntries().length">
+          <span aria-hidden="true">&#8635;</span>
+          <h3>No completed games yet</h3>
+          <p>Finish a game session to add it to history.</p>
+          <button type="button" class="btn" (click)="startGameFlow()">Start a game</button>
+        </div>
+      </ng-container>
+
+      <ng-template #historyDetailView>
+        <section class="history-detail">
+          <button type="button" class="text-button" (click)="closeHistoryDetail()">&#8592; Back to history</button>
+          <div class="history-detail-heading">
+            <div>
+              <p class="eyebrow">COMPLETED · {{ historyDetail()?.game_type_name }}</p>
+              <h2>{{ historyDetail()?.name || 'Untitled game' }}</h2>
+            </div>
+            <span class="status-badge">{{ historyDetail()?.status }}</span>
+          </div>
+          <p class="history-detail-date">Played {{ historyDetail()?.date_played | date: 'mediumDate' }}</p>
+          <p class="history-winners">
+            Winner{{ (historyDetail()?.winner_names?.length || 0) === 1 ? '' : 's' }}:
+            <strong>{{ historyDetail()?.winner_names?.join(', ') || 'No winner recorded' }}</strong>
+          </p>
+          <div class="history-results-wrap">
+            <table class="history-results-table">
+              <thead>
+                <tr><th>Player</th><th>Final points</th><th>Result</th></tr>
+              </thead>
+              <tbody>
+                <tr *ngFor="let participant of historyDetail()?.participants">
+                  <td><strong>{{ participant.player_name }}</strong></td>
+                  <td>{{ participant.total_points }}</td>
+                  <td><span *ngIf="participant.is_winner" class="winner-label">Winner</span><span *ngIf="!participant.is_winner">Completed</span></td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </section>
+      </ng-template>
+    </section>
+  </main>
+</div>
