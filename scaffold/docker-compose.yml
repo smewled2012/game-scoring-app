@@ -1,4 +1,3 @@
-version: "3.9"
 services:
   db:
     image: postgres:16
@@ -22,6 +21,13 @@ services:
       DATABASE_URL: postgresql://scoreapp:scoreapp@db:5432/scoreapp
     depends_on:
       - db
+
+  frontend:
+    build: ./frontend
+    ports:
+      - "4200:80"
+    depends_on:
+      - api
 
 volumes:
   db_data:
